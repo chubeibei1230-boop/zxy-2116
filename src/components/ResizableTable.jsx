@@ -99,6 +99,9 @@ function ResizableTable({ data, onDataChange, widths, onWidthUpdate, onChangeReq
       if (row.changeRequest.status === CHANGE_REQUEST_STATUS.REJECTED) {
         return { label: '已驳回变更', type: 'rejected' };
       }
+      if (row.changeRequest.status === CHANGE_REQUEST_STATUS.APPROVED) {
+        return { label: '已通过变更', type: 'approved' };
+      }
     }
     return { label: row.status, type: 'normal' };
   }, []);
@@ -171,6 +174,7 @@ function ResizableTable({ data, onDataChange, widths, onWidthUpdate, onChangeReq
               hasAnyWarning ? 'row-warning' : '',
               effectiveStatus.type === 'pending' ? 'row-change-pending' : '',
               effectiveStatus.type === 'rejected' ? 'row-change-rejected' : '',
+              effectiveStatus.type === 'approved' ? 'row-change-approved' : '',
             ]
               .filter(Boolean)
               .join(' ');

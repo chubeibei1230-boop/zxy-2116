@@ -59,6 +59,7 @@ function generateMockData() {
         expenseNote: dayOffset % 3 === 2 ? '' : ['油费', '过路费', '停车费', '餐补'][Math.floor(Math.random() * 4)],
         status: ['待确认', '已确认', '已完成'][Math.floor(Math.random() * 3)],
         changeRequest: null,
+        changeNote: '',
       };
 
       if (dayOffset === 1 && i === 0) {
@@ -101,6 +102,30 @@ function generateMockData() {
         };
       }
 
+      if (dayOffset === 3 && i === 0) {
+        baseRecord.timeStart = '08:30';
+        baseRecord.timeEnd = '10:30';
+        baseRecord.passengers = 5;
+        baseRecord.changeNote = '客户临时调整时间并增加2人';
+        baseRecord.changeRequest = {
+          id: `cr-${baseRecord.id}`,
+          requestedAt: new Date(Date.now() - 172800000).toISOString(),
+          requestedBy: driver.id,
+          requestedByName: driver.name,
+          changes: {
+            timeStart: '08:30',
+            timeEnd: '10:30',
+            passengers: 5,
+            note: '客户临时调整时间并增加2人',
+          },
+          status: CHANGE_REQUEST_STATUS.APPROVED,
+          reviewedAt: new Date(Date.now() - 129600000).toISOString(),
+          reviewedBy: 'dispatcher',
+          reviewedByName: '调度员',
+          rejectReason: null,
+        };
+      }
+
       data.push(baseRecord);
     }
   }
@@ -118,7 +143,8 @@ const COLUMNS = [
   { key: 'passengers', label: '乘员数', editable: true, width: 80 },
   { key: 'expense', label: '费用(元)', editable: true, width: 100 },
   { key: 'expenseNote', label: '费用备注', editable: true, width: 160 },
-  { key: 'status', label: '状态', editable: true, width: 90 },
+  { key: 'changeNote', label: '变更备注', editable: false, width: 200 },
+  { key: 'status', label: '状态', editable: true, width: 110 },
 ];
 
 const MAX_ROUTE_LENGTH = 30;

@@ -919,6 +919,14 @@ body {
   background: #fee2e2;
 }
 
+.data-table tbody tr.row-change-approved {
+  background: #ecfdf5;
+}
+
+.data-table tbody tr.row-change-approved:hover {
+  background: #d1fae5;
+}
+
 .status-cell {
   display: flex;
   align-items: center;
@@ -949,6 +957,11 @@ body {
 .status-tag.status-rejected {
   background: var(--error-bg);
   color: var(--error);
+}
+
+.status-tag.status-approved {
+  background: var(--success-bg);
+  color: #065f46;
 }
 
 .change-info {

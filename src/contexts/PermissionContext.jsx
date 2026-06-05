@@ -10,9 +10,8 @@ function PermissionProvider({ children }) {
 
   const canEdit = useCallback(
     (field) => {
-      if (currentRole === ROLES.DISPATCHER) return true;
-      if (currentRole === ROLES.DRIVER) {
-        return ['timeStart', 'timeEnd'].includes(field);
+      if (currentRole === ROLES.DISPATCHER) {
+        return ['status', 'expense', 'expenseNote', 'route', 'date', 'driverName'].includes(field);
       }
       return false;
     },
@@ -22,7 +21,7 @@ function PermissionProvider({ children }) {
   const canView = useCallback(
     (field) => {
       if (currentRole === ROLES.FINANCE) {
-        return ['date', 'driverName', 'expense', 'expenseNote'].includes(field);
+        return ['date', 'driverName', 'expense', 'expenseNote', 'status'].includes(field);
       }
       return true;
     },

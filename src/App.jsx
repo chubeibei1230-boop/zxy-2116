@@ -51,6 +51,8 @@ function AppContent() {
     return data.filter((row) => {
       if (currentRole === ROLES.DRIVER && row.driverId !== currentDriverId) return false;
 
+      if (currentRole === ROLES.FINANCE && row.status !== '已完成') return false;
+
       if (filters.date && row.date !== filters.date) return false;
       if (filters.driverId && currentRole !== ROLES.DRIVER && row.driverId !== filters.driverId)
         return false;
@@ -129,6 +131,9 @@ function AppContent() {
           if (changes.timeEnd) updatedRow.timeEnd = changes.timeEnd;
           if (changes.passengers !== null && changes.passengers !== undefined) {
             updatedRow.passengers = changes.passengers;
+          }
+          if (changes.note) {
+            updatedRow.changeNote = changes.note;
           }
 
           updatedRow.changeRequest = {
