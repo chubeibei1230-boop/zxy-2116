@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { MAX_ROUTE_LENGTH } from '../data/mockData';
+import { MAX_ROUTE_LENGTH, CHANGE_REQUEST_STATUS } from '../data/mockData';
 import { usePermission } from '../contexts/PermissionContext';
 
 function WarningPanel({ data }) {
@@ -48,6 +48,31 @@ function WarningPanel({ data }) {
           });
         }
       }
+
+      if (canViewWarning('changeRequest')) {
+        if (
+          row.changeRequest &&
+          row.changeRequest.status === CHANGE_REQUEST_STATUS.PENDING
+        ) {
+          list.push({
+            type: 'changeRequest',
+            level: 'info',
+            rowId: row.id,
+            msg: `${row.driverName} ${row.date} 有变更申请待审批`,
+          });
+        }
+        if (
+          row.changeRequest &&
+          row.changeRequest.status === CHANGE_REQUEST_STATUS.REJECTED
+        ) {
+          list.push({
+            type: 'changeRejected',
+            level: 'warn',
+            rowId: row.id,
+            msg: `${row.driverName} ${row.date} 变更申请已被驳回`,
+          });
+        }
+      }
     });
     return list;
   }, [data, canViewWarning, currentRole, ROLES]);
@@ -69,7 +94,15 @@ function WarningPanel({ data }) {
         {warnings.map((w, i) => (
           <li key={`${w.rowId}-${w.type}-${i}`} className={`warning-item level-${w.level}`}>
             <span className={`warning-badge ${w.type}`}>
-              {w.type === 'conflict' ? '冲突' : w.type === 'expense' ? '费用' : '路线'}
+              {w.type === 'conflict'
+                ? '冲突'
+                : w.type === 'expense'
+                  ? '费用'
+                  : w.type === 'route'
+                    ? '路线'
+                    : w.type === 'changeRequest'
+                      ? '待审批'
+                      : '已驳回'}
             </span>
             {w.msg}
           </li>

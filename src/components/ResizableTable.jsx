@@ -1,10 +1,10 @@
 import { useCallback, useMemo } from 'react';
-import { COLUMNS, MAX_ROUTE_LENGTH } from '../data/mockData';
+import { COLUMNS, MAX_ROUTE_LENGTH, CHANGE_REQUEST_STATUS } from '../data/mockData';
 import { usePermission } from '../contexts/PermissionContext';
 import EditableCell from './EditableCell';
 
-function ResizableTable({ data, onDataChange, widths, onWidthUpdate }) {
-  const { canEdit, canView, canEditRow, canViewWarning } = usePermission();
+function ResizableTable({ data, onDataChange, widths, onWidthUpdate, onChangeRequest }) {
+  const { canEdit, canView, canEditRow, canViewWarning, currentRole, ROLES, currentDriverId } = usePermission();
 
   const allWarnings = useMemo(() => {
     const map = {};
@@ -91,7 +91,41 @@ function ResizableTable({ data, onDataChange, widths, onWidthUpdate }) {
     [widths, onWidthUpdate],
   );
 
-  const visibleColumns = COLUMNS.filter((col) => canView(col.key));
+  const getEffectiveStatus = useCallback((row) => {
+    if (row.changeRequest) {
+      if (row.changeRequest.status === CHANGE_REQUEST_STATUS.PENDING) {
+        return { label: '待审批变更', type: 'pending' };
+      }
+      if (row.changeRequest.status === CHANGE_REQUEST_STATUS.REJECTED) {
+        return { label: '已驳回变更', type: 'rejected' };
+      }
+    }
+    return { label: row.status, type: 'normal' };
+  }, []);
+
+  const canRequestChange = useCallback(
+    (row) => {
+      if (currentRole !== ROLES.DRIVER) return false;
+      if (row.driverId !== currentDriverId) return false;
+      if (row.status === '已完成') return false;
+      if (
+        row.changeRequest &&
+        row.changeRequest.status === CHANGE_REQUEST_STATUS.PENDING
+      ) {
+        return false;
+      }
+      return true;
+    },
+    [currentRole, ROLES, currentDriverId],
+  );
+
+  const visibleColumns = useMemo(() => {
+    const cols = COLUMNS.filter((col) => canView(col.key));
+    if (currentRole !== ROLES.FINANCE) {
+      return cols;
+    }
+    return cols;
+  }, [canView, currentRole, ROLES]);
 
   const getCellType = (key) => {
     if (['timeStart', 'timeEnd'].includes(key)) return 'time';
@@ -120,6 +154,11 @@ function ResizableTable({ data, onDataChange, widths, onWidthUpdate }) {
                 />
               </th>
             ))}
+            {currentRole !== ROLES.FINANCE && (
+              <th className="action-th" style={{ width: 120, minWidth: 100 }}>
+                <span className="th-text">操作</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -127,27 +166,86 @@ function ResizableTable({ data, onDataChange, widths, onWidthUpdate }) {
             const rowWarnings = allWarnings[row.id] || [];
             const rowEditable = canEditRow(row);
             const hasAnyWarning = rowWarnings.length > 0;
+            const effectiveStatus = getEffectiveStatus(row);
+            const rowClass = [
+              hasAnyWarning ? 'row-warning' : '',
+              effectiveStatus.type === 'pending' ? 'row-change-pending' : '',
+              effectiveStatus.type === 'rejected' ? 'row-change-rejected' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
 
             return (
-              <tr key={row.id} className={hasAnyWarning ? 'row-warning' : ''}>
+              <tr key={row.id} className={rowClass}>
                 {visibleColumns.map((col) => {
                   const fieldWarnings = rowWarnings
                     .filter((w) => w.field === col.key)
                     .map((w) => w.msg);
                   const cellEditable = rowEditable && canEdit(col.key);
 
+                  let cellValue = row[col.key];
+                  let cellContent = null;
+
+                  if (col.key === 'status' && currentRole !== ROLES.FINANCE) {
+                    cellContent = (
+                      <div className="status-cell">
+                        <span className={`status-tag status-${effectiveStatus.type}`}>
+                          {effectiveStatus.label}
+                        </span>
+                        {row.changeRequest && (
+                          <span
+                            className="change-info"
+                            title={`变更原因：${row.changeRequest.changes.note || '无'}`}
+                          >
+                            ⓘ
+                          </span>
+                        )}
+                      </div>
+                    );
+                  }
+
                   return (
                     <td key={col.key} style={{ width: widths[col.key] }}>
-                      <EditableCell
-                        value={row[col.key]}
-                        editable={cellEditable}
-                        type={getCellType(col.key)}
-                        warnings={fieldWarnings}
-                        onSave={(val) => handleCellSave(row.id, col.key, val)}
-                      />
+                      {cellContent || (
+                        <EditableCell
+                          value={cellValue}
+                          editable={cellEditable}
+                          type={getCellType(col.key)}
+                          warnings={fieldWarnings}
+                          onSave={(val) => handleCellSave(row.id, col.key, val)}
+                        />
+                      )}
                     </td>
                   );
                 })}
+
+                {currentRole !== ROLES.FINANCE && (
+                  <td className="action-cell">
+                    {canRequestChange(row) && (
+                      <button
+                        className="btn-change-request"
+                        onClick={() => onChangeRequest(row)}
+                      >
+                        申请变更
+                      </button>
+                    )}
+                    {currentRole === ROLES.DRIVER &&
+                      row.changeRequest &&
+                      row.changeRequest.status === CHANGE_REQUEST_STATUS.PENDING && (
+                        <span className="badge-pending">审批中</span>
+                      )}
+                    {currentRole === ROLES.DRIVER &&
+                      row.changeRequest &&
+                      row.changeRequest.status === CHANGE_REQUEST_STATUS.REJECTED && (
+                        <span
+                          className="badge-rejected"
+                          title={`驳回原因：${row.changeRequest.rejectReason}`}
+                        >
+                          已驳回
+                        </span>
+                      )}
+                  </td>
+                )}
               </tr>
             );
           })}

@@ -4,6 +4,18 @@ const ROLES = {
   FINANCE: 'finance',
 };
 
+const CHANGE_REQUEST_STATUS = {
+  PENDING: 'pending',
+  APPROVED: 'approved',
+  REJECTED: 'rejected',
+};
+
+const BOOKING_EFFECTIVE_STATUS = {
+  NORMAL: 'normal',
+  CHANGE_PENDING: 'change_pending',
+  CHANGE_REJECTED: 'change_rejected',
+};
+
 const DRIVERS = [
   { id: 'd1', name: '张伟' },
   { id: 'd2', name: '李明' },
@@ -34,7 +46,7 @@ function generateMockData() {
       const driver = DRIVERS[i % DRIVERS.length];
       const startHour = 7 + i * 4;
       const endHour = startHour + 2;
-      data.push({
+      const baseRecord = {
         id: `${dateStr}-${driver.id}-${i}`,
         date: dateStr,
         driverId: driver.id,
@@ -46,7 +58,50 @@ function generateMockData() {
         expense: dayOffset % 3 === 2 ? '' : (80 + Math.floor(Math.random() * 200)),
         expenseNote: dayOffset % 3 === 2 ? '' : ['油费', '过路费', '停车费', '餐补'][Math.floor(Math.random() * 4)],
         status: ['待确认', '已确认', '已完成'][Math.floor(Math.random() * 3)],
-      });
+        changeRequest: null,
+      };
+
+      if (dayOffset === 1 && i === 0) {
+        baseRecord.changeRequest = {
+          id: `cr-${baseRecord.id}`,
+          requestedAt: new Date().toISOString(),
+          requestedBy: driver.id,
+          requestedByName: driver.name,
+          changes: {
+            timeStart: '10:00',
+            timeEnd: '12:00',
+            passengers: 4,
+            note: '客户要求延后出发时间并增加乘员',
+          },
+          status: CHANGE_REQUEST_STATUS.PENDING,
+          reviewedAt: null,
+          reviewedBy: null,
+          reviewedByName: null,
+          rejectReason: null,
+        };
+      }
+
+      if (dayOffset === 2 && i === 1) {
+        baseRecord.changeRequest = {
+          id: `cr-${baseRecord.id}`,
+          requestedAt: new Date(Date.now() - 86400000).toISOString(),
+          requestedBy: driver.id,
+          requestedByName: driver.name,
+          changes: {
+            timeStart: '09:00',
+            timeEnd: '11:00',
+            passengers: null,
+            note: '提前出发避开早高峰',
+          },
+          status: CHANGE_REQUEST_STATUS.REJECTED,
+          reviewedAt: new Date(Date.now() - 43200000).toISOString(),
+          reviewedBy: 'dispatcher',
+          reviewedByName: '调度员',
+          rejectReason: '该时段已有其他预约安排，无法调整',
+        };
+      }
+
+      data.push(baseRecord);
     }
   }
   return data;
@@ -68,4 +123,4 @@ const COLUMNS = [
 
 const MAX_ROUTE_LENGTH = 30;
 
-export { ROLES, DRIVERS, ROUTES, INITIAL_DATA, COLUMNS, MAX_ROUTE_LENGTH };
+export { ROLES, DRIVERS, ROUTES, INITIAL_DATA, COLUMNS, MAX_ROUTE_LENGTH, CHANGE_REQUEST_STATUS, BOOKING_EFFECTIVE_STATUS };

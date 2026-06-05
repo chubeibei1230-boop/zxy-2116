@@ -1,4 +1,5 @@
 import { usePermission } from '../contexts/PermissionContext';
+import { BOOKING_EFFECTIVE_STATUS } from '../data/mockData';
 
 function FilterBar({ filters, onFilterChange }) {
   const { currentRole, setCurrentRole, currentDriverId, setCurrentDriverId, ROLES, drivers } =
@@ -65,7 +66,22 @@ function FilterBar({ filters, onFilterChange }) {
 
       {currentRole !== ROLES.FINANCE && (
         <div className="filter-group">
-          <label>状态</label>
+          <label>有效状态</label>
+          <select
+            value={filters.effectiveStatus || ''}
+            onChange={(e) => onFilterChange('effectiveStatus', e.target.value)}
+          >
+            <option value="">全部</option>
+            <option value={BOOKING_EFFECTIVE_STATUS.NORMAL}>正常预约</option>
+            <option value={BOOKING_EFFECTIVE_STATUS.CHANGE_PENDING}>待审批变更</option>
+            <option value={BOOKING_EFFECTIVE_STATUS.CHANGE_REJECTED}>已驳回变更</option>
+          </select>
+        </div>
+      )}
+
+      {currentRole !== ROLES.FINANCE && (
+        <div className="filter-group">
+          <label>原始状态</label>
           <select value={filters.status} onChange={(e) => onFilterChange('status', e.target.value)}>
             <option value="">全部</option>
             <option value="待确认">待确认</option>

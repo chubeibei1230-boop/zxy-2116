@@ -34,10 +34,15 @@ function PermissionProvider({ children }) {
       if (currentRole === ROLES.FINANCE) {
         return type === 'expense';
       }
+      if (type === 'changeRequest' || type === 'changeRejected') {
+        return currentRole === ROLES.DISPATCHER || currentRole === ROLES.DRIVER;
+      }
       return true;
     },
     [currentRole],
   );
+
+  const canViewApprovalPanel = currentRole === ROLES.DISPATCHER;
 
   const canEditRow = useCallback(
     (row) => {
@@ -64,6 +69,7 @@ function PermissionProvider({ children }) {
         canViewWarning,
         canEditRow,
         canExport,
+        canViewApprovalPanel,
         ROLES,
         drivers: DRIVERS,
       }}
