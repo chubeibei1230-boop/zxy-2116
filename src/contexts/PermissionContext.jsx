@@ -29,6 +29,16 @@ function PermissionProvider({ children }) {
     [currentRole],
   );
 
+  const canViewWarning = useCallback(
+    (type) => {
+      if (currentRole === ROLES.FINANCE) {
+        return type === 'expense';
+      }
+      return true;
+    },
+    [currentRole],
+  );
+
   const canEditRow = useCallback(
     (row) => {
       if (currentRole === ROLES.DISPATCHER) return true;
@@ -51,6 +61,7 @@ function PermissionProvider({ children }) {
         setCurrentDriverId,
         canEdit,
         canView,
+        canViewWarning,
         canEditRow,
         canExport,
         ROLES,

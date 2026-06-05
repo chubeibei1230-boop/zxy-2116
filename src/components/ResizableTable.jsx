@@ -3,55 +3,57 @@ import { COLUMNS, MAX_ROUTE_LENGTH } from '../data/mockData';
 import { usePermission } from '../contexts/PermissionContext';
 import EditableCell from './EditableCell';
 
-function getWarnings(row, allRows) {
-  const warnings = [];
-
-  const conflicts = allRows.filter(
-    (r) =>
-      r.id !== row.id &&
-      r.driverId === row.driverId &&
-      r.date === row.date &&
-      r.timeStart < row.timeEnd &&
-      r.timeEnd > row.timeStart,
-  );
-  if (conflicts.length > 0) {
-    warnings.push({
-      field: 'timeStart',
-      msg: `时段冲突：与 ${conflicts.map((c) => c.id.slice(-3)).join(', ')} 重叠`,
-    });
-    warnings.push({
-      field: 'timeEnd',
-      msg: `时段冲突：与 ${conflicts.map((c) => c.id.slice(-3)).join(', ')} 重叠`,
-    });
-  }
-
-  if (row.expense === '' || row.expense === 0 || row.expense === undefined) {
-    warnings.push({
-      field: 'expense',
-      msg: '费用缺失',
-    });
-  }
-
-  if (row.route && row.route.length > MAX_ROUTE_LENGTH) {
-    warnings.push({
-      field: 'route',
-      msg: `路线文本过长（${row.route.length}/${MAX_ROUTE_LENGTH}）`,
-    });
-  }
-
-  return warnings;
-}
-
 function ResizableTable({ data, onDataChange, widths, onWidthUpdate }) {
-  const { canEdit, canView, canEditRow } = usePermission();
+  const { canEdit, canView, canEditRow, canViewWarning } = usePermission();
 
   const allWarnings = useMemo(() => {
     const map = {};
     data.forEach((row) => {
-      map[row.id] = getWarnings(row, data);
+      const warnings = [];
+
+      if (canViewWarning('conflict')) {
+        const conflicts = data.filter(
+          (r) =>
+            r.id !== row.id &&
+            r.driverId === row.driverId &&
+            r.date === row.date &&
+            r.timeStart < row.timeEnd &&
+            r.timeEnd > row.timeStart,
+        );
+        if (conflicts.length > 0) {
+          warnings.push({
+            field: 'timeStart',
+            msg: `时段冲突：与 ${conflicts.map((c) => c.id.slice(-3)).join(', ')} 重叠`,
+          });
+          warnings.push({
+            field: 'timeEnd',
+            msg: `时段冲突：与 ${conflicts.map((c) => c.id.slice(-3)).join(', ')} 重叠`,
+          });
+        }
+      }
+
+      if (canViewWarning('expense')) {
+        if (row.expense === '' || row.expense === 0 || row.expense === undefined) {
+          warnings.push({
+            field: 'expense',
+            msg: '费用缺失',
+          });
+        }
+      }
+
+      if (canViewWarning('route')) {
+        if (row.route && row.route.length > MAX_ROUTE_LENGTH) {
+          warnings.push({
+            field: 'route',
+            msg: `路线文本过长（${row.route.length}/${MAX_ROUTE_LENGTH}）`,
+          });
+        }
+      }
+
+      map[row.id] = warnings;
     });
     return map;
-  }, [data]);
+  }, [data, canViewWarning]);
 
   const handleCellSave = useCallback(
     (rowId, field, value) => {
@@ -89,15 +91,13 @@ function ResizableTable({ data, onDataChange, widths, onWidthUpdate }) {
     [widths, onWidthUpdate],
   );
 
-  const visibleColumns = COLUMNS.filter((col) => {
-    if (canEdit(col.key)) return true;
-    return canView(col.key);
-  });
+  const visibleColumns = COLUMNS.filter((col) => canView(col.key));
 
   const getCellType = (key) => {
     if (['timeStart', 'timeEnd'].includes(key)) return 'time';
     if (key === 'passengers') return 'passengers';
     if (key === 'expense') return 'expense';
+    if (key === 'date') return 'date';
     return 'text';
   };
 
@@ -134,7 +134,7 @@ function ResizableTable({ data, onDataChange, widths, onWidthUpdate }) {
                   const fieldWarnings = rowWarnings
                     .filter((w) => w.field === col.key)
                     .map((w) => w.msg);
-                  const cellEditable = col.editable && rowEditable && canEdit(col.key);
+                  const cellEditable = rowEditable && canEdit(col.key);
 
                   return (
                     <td key={col.key} style={{ width: widths[col.key] }}>

@@ -25,13 +25,9 @@ function AppContent() {
       if (currentRole === ROLES.DRIVER && row.driverId !== currentDriverId) return false;
 
       if (filters.date && row.date !== filters.date) return false;
-      if (filters.driverId && row.driverId !== filters.driverId) return false;
-      if (filters.route && !row.route.includes(filters.route)) return false;
-      if (filters.status && row.status !== filters.status) return false;
-
-      if (currentRole === ROLES.FINANCE) {
-        return true;
-      }
+      if (filters.driverId && currentRole !== ROLES.DRIVER && row.driverId !== filters.driverId) return false;
+      if (filters.route && currentRole !== ROLES.FINANCE && currentRole !== ROLES.DRIVER && !row.route.includes(filters.route)) return false;
+      if (filters.status && currentRole !== ROLES.FINANCE && row.status !== filters.status) return false;
 
       return true;
     });

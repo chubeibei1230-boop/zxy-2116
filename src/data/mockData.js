@@ -55,15 +55,15 @@ function generateMockData() {
 const INITIAL_DATA = generateMockData();
 
 const COLUMNS = [
-  { key: 'date', label: '日期', editable: false, width: 110 },
-  { key: 'driverName', label: '司机', editable: false, width: 80 },
+  { key: 'date', label: '日期', editable: true, width: 110 },
+  { key: 'driverName', label: '司机', editable: true, width: 80 },
   { key: 'timeStart', label: '开始时间', editable: true, width: 100 },
   { key: 'timeEnd', label: '结束时间', editable: true, width: 100 },
   { key: 'route', label: '路线', editable: true, width: 200 },
   { key: 'passengers', label: '乘员数', editable: true, width: 80 },
   { key: 'expense', label: '费用(元)', editable: true, width: 100 },
   { key: 'expenseNote', label: '费用备注', editable: true, width: 160 },
-  { key: 'status', label: '状态', editable: false, width: 90 },
+  { key: 'status', label: '状态', editable: true, width: 90 },
 ];
 
 const MAX_ROUTE_LENGTH = 30;

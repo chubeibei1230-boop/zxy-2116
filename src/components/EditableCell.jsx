@@ -11,22 +11,18 @@ function EditableCell({ value, onSave, editable, type, warnings = [] }) {
   }, [value]);
 
   useEffect(() => {
-    if (!editing) {
-      setDraft(value);
-    }
-  }, [value, editing]);
-
-  useEffect(() => {
     if (editing && inputRef.current) {
       inputRef.current.focus();
       inputRef.current.select();
     }
   }, [editing]);
 
+  const displayValue = editing ? draft : value;
+
   if (!editable) {
     return (
       <span className={`cell-display ${warnings.length > 0 ? 'cell-has-warning' : ''}`}>
-        {type === 'expense' && value !== '' ? `¥${value}` : value || '—'}
+        {type === 'expense' && displayValue !== '' ? `¥${displayValue}` : displayValue || '—'}
         {warnings.length > 0 && <span className="warning-dot" title={warnings.join('\n')} />}
       </span>
     );
@@ -39,7 +35,7 @@ function EditableCell({ value, onSave, editable, type, warnings = [] }) {
         onClick={startEditing}
         title="点击编辑"
       >
-        {type === 'expense' && value !== '' ? `¥${value}` : value || '—'}
+        {type === 'expense' && displayValue !== '' ? `¥${displayValue}` : displayValue || '—'}
         {warnings.length > 0 && <span className="warning-dot" title={warnings.join('\n')} />}
       </span>
     );
